@@ -193,9 +193,9 @@ void initialize_internal_node(void *node)
   *internal_node_num_keys(node) = 0;
 
   /*
-  Necessary because the root page number is 0; by not initializing an internal 
-  node's right child to an invalid page number when initializing the node, we may
-  end up with 0 as the node's right child, which makes the node a parent of the root
+    Necessary because the root page number is 0; by not initializing an internal 
+    node's right child to an invalid page number when initializing the node, we may
+    end up with 0 as the node's right child, which makes the node a parent of the root
   */
   *internal_node_right_child(node) = INVALID_PAGE_NUM;
 }

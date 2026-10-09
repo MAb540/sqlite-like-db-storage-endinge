@@ -189,7 +189,7 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
   void* child = get_page(table->pager, child_page_num); 
   uint32_t child_max = get_node_max_key(table->pager, child);
 
-  uint32_t new_page_num = get_unused_page_num(table->pager);
+  uint32_t new_page_num_for_node = get_unused_page_num(table->pager);
 
   /*
   Declaring a flag before updating pointers which
@@ -209,7 +209,7 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
   void* parent;
   void* new_node;
   if (splitting_root) {
-    create_new_root(table, new_page_num);
+    create_new_root(table, new_page_num_for_node);
     parent = get_page(table->pager,table->root_page_num);
     /*
     If we are splitting the root, we need to update old_node to point
@@ -220,20 +220,20 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
     old_node = get_page(table->pager, old_page_num);
   } else {
     parent = get_page(table->pager,*node_parent(old_node));
-    new_node = get_page(table->pager, new_page_num);
+    new_node = get_page(table->pager, new_page_num_for_node);
     initialize_internal_node(new_node);
   }
   
   uint32_t* old_num_keys = internal_node_num_keys(old_node);
 
-  uint32_t cur_page_num = *internal_node_right_child(old_node);
+  uint32_t cur_page_num = *internal_node_right_child(old_node); //
   void* cur = get_page(table->pager, cur_page_num);
 
   /*
   First put right child into new node and set right child of old node to invalid page number
   */
-  internal_node_insert(table, new_page_num, cur_page_num);
-  *node_parent(cur) = new_page_num;
+  internal_node_insert(table, new_page_num_for_node, cur_page_num);
+  *node_parent(cur) = new_page_num_for_node;
   *internal_node_right_child(old_node) = INVALID_PAGE_NUM;
   /*
   For each key until you get to the middle key, move the key and the child to the new node
@@ -242,8 +242,8 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
     cur_page_num = *internal_node_child(old_node, i);
     cur = get_page(table->pager, cur_page_num);
 
-    internal_node_insert(table, new_page_num, cur_page_num);
-    *node_parent(cur) = new_page_num;
+    internal_node_insert(table, new_page_num_for_node, cur_page_num);
+    *node_parent(cur) = new_page_num_for_node;
 
     (*old_num_keys)--;
   }
@@ -252,7 +252,7 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
   Set child before middle key, which is now the highest key, to be node's right child,
   and decrement number of keys
   */
-  *internal_node_right_child(old_node) = *internal_node_child(old_node,*old_num_keys - 1);
+  *internal_node_right_child(old_node) = *internal_node_child(old_node, *old_num_keys - 1);
   (*old_num_keys)--;
 
   /*
@@ -261,15 +261,14 @@ void internal_node_split_and_insert(Table* table, uint32_t parent_page_num,
   */
   uint32_t max_after_split = get_node_max_key(table->pager, old_node);
 
-  uint32_t destination_page_num = child_max < max_after_split ? old_page_num : new_page_num;
-
+  uint32_t destination_page_num = child_max < max_after_split ? old_page_num : new_page_num_for_node;
   internal_node_insert(table, destination_page_num, child_page_num);
   *node_parent(child) = destination_page_num;
 
   update_internal_node_key(parent, old_max, get_node_max_key(table->pager, old_node));
 
   if (!splitting_root) {
-    internal_node_insert(table,*node_parent(old_node), new_page_num);
+    internal_node_insert(table,*node_parent(old_node), new_page_num_for_node);
     *node_parent(new_node) = *node_parent(old_node);
   }
 }
