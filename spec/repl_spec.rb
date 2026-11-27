@@ -303,7 +303,7 @@ describe 'database' do
       "      - 82",
       "      - 85",
       "      - 86",
-      "db > ",
+      "db/ ",
     ])
   end
 
